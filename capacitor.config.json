@@ -1,0 +1,9 @@
+{
+  "appId": "kh.gov.tbongkhmum.drd.socialreport",
+  "appName": "DRD ត្បូងឃ្មុំ",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}

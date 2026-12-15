@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f4c3a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ទិន្នន័យបណ្តាញសង្គម - មន្ទីរអភិវឌ្ឍន៍ជនបទខេត្តត្បូងឃ្មុំ</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- SheetJS (xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Firebase Realtime Database SDK (Compat) សម្រាប់ Sync គ្រប់ទូរស័ព្ទតាមអនឡាញ -->
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --primary: #0f4c3a;
+      --primary-light: #196f54;
+      --primary-soft: #e6f4ef;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --gold: #b45309;
+      --gold-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --bg: #f3f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --nav-height: 68px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Kantumruy Pro", "Noto Sans Khmer", "Khmer OS Battambang", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      overscroll-behavior-y: contain;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(135deg, #0b3b2c 0%, #14634b 100%);
+      color: #fff;
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .header-top {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 19px;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cloud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+    }
+
+    .cloud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .cloud-pill.online .cloud-dot { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+    .cloud-pill.syncing .cloud-dot { background: #facc15; }
+    .cloud-pill.offline .cloud-dot { background: #f87171; }
+
+    .btn-excel-top {
+      background: #fbbf24;
+      color: #111827;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      flex-shrink: 0;
+    }
+
+    .btn-excel-top:active { transform: scale(0.97); }
+
+    /* Desktop Tabs */
+    .desktop-tabs {
+      display: none;
+      max-width: 1120px;
+      margin: 12px auto 0;
+      padding: 0 14px;
+      gap: 8px;
+    }
+
+    .desktop-tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .desktop-tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 12px calc(var(--nav-height) + 92px + env(safe-area-inset-bottom));
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .view-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Alert Banner for Cloud Setup */
+    .cloud-banner {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      color: #78350f;
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Form controls */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+
+    .control {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 76, 58, 0.12);
+    }
+
+    .staff-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      border: 1px solid #cce7dd;
+    }
+
+    .staff-meta strong {
+      display: block;
+      font-size: 15px;
+      color: var(--primary);
+    }
+
+    .staff-meta span {
+      font-size: 13px;
+      color: #374151;
+    }
+
+    .status-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-done { background: var(--success-soft); color: var(--success); }
+    .status-pending { background: var(--gold-soft); color: var(--gold); }
+
+    /* Category Input Cards */
+    .category-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .cat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .cat-head {
+      padding: 11px 14px;
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fff;
+    }
+
+    .cat-1 .cat-head { background: #1e40af; }
+    .cat-2 .cat-head { background: #a16207; }
+    .cat-3 .cat-head { background: #15803d; }
+    .cat-4 .cat-head { background: #0369a1; }
+    .cat-5 .cat-head { background: #4b5563; }
+
+    .cat-subtotal {
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .cat-body {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .metric-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 38px;
+      height: 42px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: var(--text);
+      border-radius: 9px;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .step-btn:active { background: #e5e7eb; transform: scale(0.95); }
+
+    .metric-input {
+      width: 100%;
+      min-width: 0;
+      height: 42px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      border: 1.5px solid #d1d5db;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    .metric-input:focus { border-color: var(--primary); background: #f0fdf4; }
+
+    /* Sticky Save Bar for Entry Mode */
+    .entry-action-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      z-index: 35;
+      box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    .entry-action-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .live-total-box { font-size: 13px; color: var(--muted); }
+    .live-total-box strong { display: block; font-size: 18px; color: var(--primary); line-height: 1.2; }
+
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid #d1d5db; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-gold { background: #f59e0b; color: #111827; }
+    .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 8px; }
+
+    /* Dashboard Summary */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 22px; font-weight: 700; color: var(--primary); margin-top: 2px; }
+    .kpi-sub { font-size: 12px; color: #4b5563; margin-top: 2px; }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0f4c3a, #22c55e);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .cat-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .cat-sum-box {
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+    }
+
+    .cat-sum-box h4 { margin: 0 0 6px; font-size: 14px; color: var(--text); }
+
+    .cat-sum-metrics { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+
+    .chip-stat {
+      background: #f3f4f6;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-weight: 600;
+    }
+
+    /* Responsive Wide Summary Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.report-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+      min-width: 1180px;
+    }
+
+    .report-table th,
+    .report-table td {
+      padding: 8px 7px;
+      border-bottom: 1px solid #e5e7eb;
+      border-right: 1px solid #e5e7eb;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .report-table thead th { background: #e2efd9; font-weight: 700; color: #1f2937; }
+    .report-table .th-cat-1 { background: #dbe9f7; color: #1e3a8a; }
+    .report-table .th-cat-2 { background: #ffffcc; color: #854d0e; }
+    .report-table .th-cat-3 { background: #d9f2d0; color: #14532d; }
+    .report-table .th-cat-4 { background: #4d94d8; color: #ffffff; }
+    .report-table .th-cat-5 { background: #f2f2f2; color: #1f2937; }
+
+    .report-table .col-sticky-1 {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: inherit;
+      width: 44px;
+      min-width: 44px;
+    }
+
+    .report-table .col-sticky-2 {
+      position: sticky;
+      left: 44px;
+      z-index: 2;
+      background: inherit;
+      text-align: left;
+      min-width: 145px;
+      box-shadow: 2px 0 5px rgba(0, 0, 0, 0.04);
+    }
+
+    .report-table tbody tr { background: #fff; }
+    .report-table tbody tr:hover { background: #f9fafb; }
+
+    .report-table tr.row-total {
+      background: #ffc000 !important;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .report-table tr.row-total td { border-bottom: 2px solid #d97706; font-size: 14px; }
+
+    .td-name-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--primary);
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      text-decoration: underline dotted;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .toolbar .control { flex: 1 1 180px; min-height: 42px; }
+
+    /* Staff Directory List */
+    .staff-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
+
+    .staff-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .staff-item-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .staff-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .staff-info { min-width: 0; }
+    .staff-info strong { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .staff-info span { font-size: 13px; color: var(--muted); }
+
+    /* Bottom Mobile Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 40;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-item .nav-icon { font-size: 20px; line-height: 1; }
+    .nav-item.active { color: var(--primary); font-weight: 700; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal h3 { margin: 0 0 12px; font-size: 17px; color: var(--primary); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      white-space: nowrap;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (min-width: 768px) {
+      .desktop-tabs { display: flex; }
+      .bottom-nav { display: none; }
+      .container { padding-bottom: 100px; }
+      .entry-action-bar { bottom: 0; }
+      .grid-2 { grid-template-columns: 1fr 1.4fr; }
+      .category-grid { grid-template-columns: repeat(2, 1fr); }
+      .cat-3 { grid-column: span 2; }
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .staff-list { grid-template-columns: repeat(2, 1fr); }
+      .brand-text h1 { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">📊</div>
+        <div class="brand-text">
+          <h1>មន្ទីរអភិវឌ្ឍន៍ជនបទខេត្តត្បូងឃ្មុំ</h1>
+          <button type="button" class="cloud-pill syncing" id="cloudStatusBtn" title="ចុចដើម្បីកំណត់ការភ្ជាប់អនឡាញ">
+            <span class="cloud-dot"></span>
+            <span id="cloudStatusText">កំពុងភ្ជាប់អនឡាញ...</span>
+          </button>
+        </div>
+      </div>
+      <button class="btn-excel-top" id="btnExportTop" title="ទាញយករបាយការណ៍ជា Excel">
+        <span>📥</span>
+        <span>Excel (.xlsx)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Desktop Navigation -->
+  <nav class="desktop-tabs" aria-label="ម៉ឺនុយធំ">
+    <button class="desktop-tab-btn active" data-view="entry">📝 ទម្រង់បញ្ចូលទិន្នន័យមន្ត្រី</button>
+    <button class="desktop-tab-btn" data-view="dashboard">📈 ទំព័រសរុបរបស់ប្រធាន</button>
+    <button class="desktop-tab-btn" data-view="staff">👥 បញ្ជីមន្ត្រី & អនឡាញ</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- Cloud Setup Alert if disconnected -->
+    <div class="cloud-banner" id="cloudAlertBanner">
+      <div>
+        <strong>⚠️ ការភ្ជាប់អនឡាញគ្រប់ទូរស័ព្ទ៖</strong> សូមភ្ជាប់ Firebase URL ដើម្បីឱ្យទិន្នន័យទាំង ២០ រូប Update គ្រប់ទូរស័ព្ទ!
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="btnOpenCloudFromBanner">☁️ ភ្ជាប់អនឡាញ</button>
+    </div>
+
+    <!-- VIEW 1: OFFICER DATA ENTRY -->
+    <section id="view-entry" class="view-section active">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📝 ជ្រើសរើសកាលបរិច្ឆេទ និងមន្ត្រី</h2>
+          <button class="btn btn-outline btn-sm" id="btnClearForm" type="button">សម្អាតលេខ (0)</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="entryDate">កាលបរិច្ឆេទរបាយការណ៍</label>
+            <input type="date" id="entryDate" class="control" />
+          </div>
+          <div>
+            <label class="field-label" for="entryStaffSelect">ជ្រើសរើសមន្ត្រី (ល.រ - ឈ្មោះ - តួនាទី)</label>
+            <select id="entryStaffSelect" class="control"></select>
+          </div>
+        </div>
+
+        <div class="staff-badge-row" id="selectedStaffBanner">
+          <div class="staff-meta">
+            <strong id="bannerStaffName">-</strong>
+            <span id="bannerStaffRole">-</span>
+          </div>
+          <span class="status-pill status-pending" id="bannerStaffStatus">មិនទាន់បញ្ចូល</span>
+        </div>
+      </div>
+
+      <!-- 5 Category Cards (16 Metric Inputs) -->
+      <div class="category-grid" id="entryCategoriesContainer"></div>
+    </section>
+
+    <!-- VIEW 2: CHIEF / DIRECTOR SUMMARY DASHBOARD -->
+    <section id="view-dashboard" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📈 ទំព័រសរុបរបស់ប្រធាន (Live Sync)</h2>
+          <button class="btn btn-gold btn-sm" id="btnExportDash" type="button">📥 ទាញយក Excel (.xlsx)</button>
+        </div>
+
+        <div class="toolbar">
+          <select id="dashMode" class="control" style="max-width: 220px;">
+            <option value="single">សរុបតាមថ្ងៃនីមួយៗ</option>
+            <option value="range">សរុបតាមចន្លោះថ្ងៃ (ប្រចាំសប្តាហ៍/ខែ)</option>
+          </select>
+          <input type="date" id="dashDateStart" class="control" style="max-width: 175px;" />
+          <input type="date" id="dashDateEnd" class="control" style="max-width: 175px; display: none;" />
+          <input type="search" id="dashSearch" class="control" placeholder="ស្វែងរកឈ្មោះ ឬតួនាទី..." />
+          <select id="dashFilterStatus" class="control" style="max-width: 175px;">
+            <option value="all">ស្ថានភាព៖ ទាំងអស់</option>
+            <option value="done">បានបញ្ចូលរួច</option>
+            <option value="pending">មិនទាន់បញ្ចូល</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">វឌ្ឍនភាពបញ្ចូលទិន្នន័យ</div>
+          <div class="kpi-value" id="kpiCompletion">0 / 20</div>
+          <div class="progress-track"><div class="progress-fill" id="kpiProgressBar"></div></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">សរុបរួម (Post + Like + Cmt + Share)</div>
+          <div class="kpi-value" id="kpiGrandTotal">0</div>
+          <div class="kpi-sub">រាប់បញ្ចូលទាំង ៥ ផ្នែក</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">សរុប Like ទាំងអស់</div>
+          <div class="kpi-value" id="kpiTotalLike">0</div>
+          <div class="kpi-sub">គ្រប់ផ្នែកទាំង ៥</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">សរុប Comment & Share</div>
+          <div class="kpi-value" id="kpiTotalCmtShare">0</div>
+          <div class="kpi-sub" id="kpiSubPost">Post មន្ទីរ៖ 0</div>
+        </div>
+      </div>
+
+      <!-- 5 Category Breakdowns -->
+      <div class="cat-summary-grid" id="dashCategoryCards"></div>
+
+      <!-- Full Report Table -->
+      <div class="card" style="padding: 10px;">
+        <div class="card-header" style="margin-bottom: 8px;">
+          <h3 class="card-title" style="font-size: 15px;">📋 តារាងលម្អិតតាមមន្ត្រី (Update ផ្ទាល់ពីគ្រប់ទូរស័ព្ទ)</h3>
+        </div>
+        <div class="table-wrap">
+          <table class="report-table" id="summaryTable">
+            <thead>
+              <tr>
+                <th rowspan="2" class="col-sticky-1">ល.រ</th>
+                <th rowspan="2" class="col-sticky-2">មន្ទីរអភិវឌ្ឍន៍ជនបទខេត្តត្បូងឃ្មុំ</th>
+                <th rowspan="2">តួនាទី</th>
+                <th rowspan="2">ស្ថានភាព</th>
+                <th colspan="3" class="th-cat-1">ក្រសួងអភិ.ជនបទ</th>
+                <th colspan="3" class="th-cat-2">គណបក្សក្រសួង</th>
+                <th colspan="4" class="th-cat-3">មន្ទីរអភិវឌ្ឍន៍ជនបទ</th>
+                <th colspan="3" class="th-cat-4">សម្តេចធិបតី</th>
+                <th colspan="3" class="th-cat-5">សម្តេចតេជោ</th>
+                <th rowspan="2">សរុបរួម</th>
+              </tr>
+              <tr>
+                <th class="th-cat-1">Like</th>
+                <th class="th-cat-1">Comment</th>
+                <th class="th-cat-1">Share</th>
+                <th class="th-cat-2">Like</th>
+                <th class="th-cat-2">Comment</th>
+                <th class="th-cat-2">Share</th>
+                <th class="th-cat-3">Post</th>
+                <th class="th-cat-3">Like</th>
+                <th class="th-cat-3">Comment</th>
+                <th class="th-cat-3">Share</th>
+                <th class="th-cat-4">Like</th>
+                <th class="th-cat-4">Comment</th>
+                <th class="th-cat-4">Share</th>
+                <th class="th-cat-5">Like</th>
+                <th class="th-cat-5">Comment</th>
+                <th class="th-cat-5">Share</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: STAFF MANAGEMENT & CLOUD SYNC -->
+    <section id="view-staff" class="view-section">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">☁️ ការភ្ជាប់ទិន្នន័យអនឡាញ (Sync គ្រប់ទូរស័ព្ទ)</h2>
+          <button class="btn btn-primary btn-sm" id="btnOpenCloudModal" type="button">⚙️ កំណត់ Cloud</button>
+        </div>
+        <p style="margin: 0 0 10px; font-size: 13px; color: var(--muted);">
+          ភ្ជាប់រួចរាល់ជាមួយ៖ <code>https://tbk-fb-default-rtdb.asia-southeast1.firebasedatabase.app</code>
+        </p>
+        <div class="btn-group">
+          <button class="btn btn-accent btn-sm" id="btnCopyShareLink" type="button">🔗 ចម្លងតំណភ្ជាប់សម្រាប់ Telegram</button>
+          <button class="btn btn-outline btn-sm" id="btnPushLocalToCloud" type="button">⬆️ រុញទិន្នន័យក្នុងម៉ាស៊ីនឡើង Cloud</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">👥 គ្រប់គ្រងបញ្ជីមន្ត្រី (<span id="staffCountBadge">20</span> រូប)</h2>
+          <button class="btn btn-primary btn-sm" id="btnAddStaff" type="button">+ បន្ថែមមន្ត្រី</button>
+        </div>
+
+        <div class="toolbar">
+          <label class="btn btn-accent btn-sm" style="cursor: pointer;">
+            📤 នាំចូលពី Excel (.xlsx)
+            <input type="file" id="importExcelFile" accept=".xlsx,.xls" hidden />
+          </label>
+          <button class="btn btn-outline btn-sm" id="btnBackupJson" type="button">💾 បម្រុងទុក (JSON)</button>
+          <label class="btn btn-outline btn-sm" style="cursor: pointer;">
+            📂 ស្តារទិន្នន័យ (JSON)
+            <input type="file" id="restoreJsonFile" accept=".json" hidden />
+          </label>
+          <button class="btn btn-outline btn-sm" id="btnResetStaff" type="button" style="color: var(--danger);">↺ កំណត់បញ្ជីដើមវិញ</button>
+        </div>
+
+        <div class="staff-list" id="staffDirectoryList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Action Bar for Data Entry View -->
+  <div class="entry-action-bar" id="entryActionBar">
+    <div class="entry-action-inner">
+      <div class="live-total-box">
+        សរុបបុគ្គលនេះ៖
+        <strong id="entryLiveTotal">0</strong>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btnSaveEntry" type="button">💾 រក្សាទុកអនឡាញ</button>
+        <button class="btn btn-accent" id="btnSaveNext" type="button">រក្សាទុក & បន្ទាប់ ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="របាររុករកខាងក្រោម">
+    <button class="nav-item active" data-view="entry">
+      <span class="nav-icon">📝</span>
+      <span>បញ្ចូលទិន្នន័យ</span>
+    </button>
+    <button class="nav-item" data-view="dashboard">
+      <span class="nav-icon">📈</span>
+      <span>សរុបរបស់ប្រធាន</span>
+    </button>
+    <button class="nav-item" data-view="staff">
+      <span class="nav-icon">👥</span>
+      <span>មន្ត្រី & អនឡាញ</span>
+    </button>
+  </nav>
+
+  <!-- Staff Edit/Add Modal -->
+  <div class="modal-backdrop" id="staffModal">
+    <div class="modal">
+      <h3 id="staffModalTitle">កែសម្រួលព័ត៌មានមន្ត្រី</h3>
+      <input type="hidden" id="modalStaffId" />
+      <div style="margin-bottom: 10px;">
+        <label class="field-label" for="modalStaffOrder">ល.រ</label>
+        <input type="number" id="modalStaffOrder" class="control" min="1" />
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label class="field-label" for="modalStaffName">ឈ្មោះមន្ត្រី</label>
+        <input type="text" id="modalStaffName" class="control" placeholder="បញ្ចូលឈ្មោះពេញ..." />
+      </div>
+      <div>
+        <label class="field-label" for="modalStaffRole">តួនាទី</label>
+        <input type="text" id="modalStaffRole" class="control" placeholder="ឧ. អនុប្រធានមន្ទីរ / មន្ត្រី" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="btnCancelStaffModal" type="button">បោះបង់</button>
+        <button class="btn btn-primary" id="btnSaveStaffModal" type="button">រក្សាទុក</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Setup Modal -->
+  <div class="modal-backdrop" id="cloudModal">
+    <div class="modal">
+      <h3>☁️ កំណត់ការភ្ជាប់អនឡាញ (Firebase RTDB)</h3>
+      <div style="margin-bottom: 10px;">
+        <label class="field-label" for="cloudDbUrlInput">Firebase Database URL</label>
+        <input
+          type="url"
+          id="cloudDbUrlInput"
+          class="control"
+          placeholder="https://tbk-fb-default-rtdb.asia-southeast1.firebasedatabase.app"
+        />
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label class="field-label" for="cloudRoomInput">ឈ្មោះថតទិន្នន័យ (Workspace ID)</label>
+        <input type="text" id="cloudRoomInput" class="control" value="tkm_drd" placeholder="tkm_drd" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" id="btnDisconnectCloud" type="button" style="color: var(--danger);">ផ្តាច់ Cloud</button>
+        <button class="btn btn-outline" id="btnCancelCloudModal" type="button">បិទ</button>
+        <button class="btn btn-primary" id="btnSaveCloudModal" type="button">រក្សាទុក & ភ្ជាប់</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">រក្សាទុកជោគជ័យ!</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ភ្ជាប់ Firebase Database URL របស់មន្ទីរអភិវឌ្ឍន៍ជនបទខេត្តត្បូងឃ្មុំរួចជាស្រេច
+      const DEFAULT_CLOUD_CONFIG = {
+        databaseURL: 'https://tbk-fb-default-rtdb.asia-southeast1.firebasedatabase.app',
+        room: 'tkm_drd'
+      };
+
+      const STORAGE_STAFF = 'tkm_drd_staff_v2';
+      const STORAGE_REPORTS = 'tkm_drd_reports_v1';
+      const STORAGE_CLOUD = 'tkm_drd_cloud_cfg_v1';
+      const STORAGE_QUEUE = 'tkm_drd_sync_queue_v1';
+
+      // 16 Metric Fields across 5 Categories
+      const CATEGORIES = [
+        {
+          id: 'ministry',
+          title: 'ក្រសួងអភិ.ជនបទ',
+          cssClass: 'cat-1',
+          colorHex: '#1e40af',
+          fields: [
+            { key: 'min_like', label: 'Like' },
+            { key: 'min_comment', label: 'Comment' },
+            { key: 'min_share', label: 'Share' }
+          ]
+        },
+        {
+          id: 'party',
+          title: 'គណបក្សក្រសួង',
+          cssClass: 'cat-2',
+          colorHex: '#a16207',
+          fields: [
+            { key: 'party_like', label: 'Like' },
+            { key: 'party_comment', label: 'Comment' },
+            { key: 'party_share', label: 'Share' }
+          ]
+        },
+        {
+          id: 'dept',
+          title: 'មន្ទីរអភិវឌ្ឍន៍ជនបទ',
+          cssClass: 'cat-3',
+          colorHex: '#15803d',
+          fields: [
+            { key: 'dept_post', label: 'Post' },
+            { key: 'dept_like', label: 'Like' },
+            { key: 'dept_comment', label: 'Comment' },
+            { key: 'dept_share', label: 'Share' }
+          ]
+        },
+        {
+          id: 'pm',
+          title: 'សម្តេចធិបតី',
+          cssClass: 'cat-4',
+          colorHex: '#0369a1',
+          fields: [
+            { key: 'pm_like', label: 'Like' },
+            { key: 'pm_comment', label: 'Comment' },
+            { key: 'pm_share', label: 'Share' }
+          ]
+        },
+        {
+          id: 'techo',
+          title: 'សម្តេចតេជោ',
+          cssClass: 'cat-5',
+          colorHex: '#4b5563',
+          fields: [
+            { key: 'techo_like', label: 'Like' },
+            { key: 'techo_comment', label: 'Comment' },
+            { key: 'techo_share', label: 'Share' }
+          ]
+        }
+      ];
+
+      const ALL_KEYS = CATEGORIES.flatMap(c => c.fields.map(f => f.key));
+
+      // Exact 20 Staff Directory
+      const DEFAULT_STAFF = [
+        { id: 's1', order: 1, name: 'អាន ស៊ីណា', role: 'ប្រធានមន្ទីរ' },
+        { id: 's2', order: 2, name: 'មាស សម្បត្តិ', role: 'អនុប្រធានមន្ទីរ' },
+        { id: 's3', order: 3, name: 'ស សេន', role: 'អនុប្រធានមន្ទីរ' },
+        { id: 's4', order: 4, name: 'ស៊ុន យ៉ាន់', role: 'អនុប្រធានមន្ទីរ' },
+        { id: 's5', order: 5, name: 'ផូ ចាន់ពិសិដ្ឋ', role: 'ប្រធានការិយាល័យ' },
+        { id: 's6', order: 6, name: 'ជិន ប៊ុនណា', role: 'ប្រធានការិយាល័យ' },
+        { id: 's7', order: 7, name: 'វង់ វណ្ណៈ', role: 'ប្រធានការិយាល័យ' },
+        { id: 's8', order: 8, name: 'សន ធឿន', role: 'ប្រធានការិយាល័យ' },
+        { id: 's9', order: 9, name: 'ឡាង ធី', role: 'ប្រធានការិយាល័យ' },
+        { id: 's10', order: 10, name: 'ណាំ វណ្ណារិន', role: 'ប្រធានការិយាល័យ' },
+        { id: 's11', order: 11, name: 'ឆែម ចាន់រស្មី', role: 'ប្រធានការិយាល័យ' },
+        { id: 's12', order: 12, name: 'ជៀស តេង', role: 'ប្រធានការិយាល័យ' },
+        { id: 's13', order: 13, name: 'អូន ស៊ីនាន', role: 'ប្រធានការិយាល័យស្តីទី' },
+        { id: 's14', order: 14, name: 'ទិត ថា', role: 'អនុប្រធានការិយាល័យ' },
+        { id: 's15', order: 15, name: 'ឃុំ ឡា', role: 'អនុប្រធានការិយាល័យ' },
+        { id: 's16', order: 16, name: 'ថៅ ដាលីន', role: 'អនុប្រធានការិយាល័យ' },
+        { id: 's17', order: 17, name: 'ផល សុធារី', role: 'អនុប្រធានការិយាល័យ' },
+        { id: 's18', order: 18, name: 'យ៉ែម សាវ៉ុង', role: 'អនុប្រធានការិយាល័យ' },
+        { id: 's19', order: 19, name: 'ខឹម រ៉ាដូ', role: 'អនុប្រធានការិយាល័យ' },
+        { id: 's20', order: 20, name: 'គី សាណា', role: 'មន្ត្រី' }
+      ];
+
+      // State
+      let staffList = loadStaff();
+      let reportsData = loadReports();
+      let syncQueue = loadQueue();
+      let cloudConfig = loadCloudConfig();
+      let activeView = 'entry';
+
+      // Firebase runtime refs
+      let fbApp = null;
+      let fbDb = null;
+      let fbConnected = false;
+      let reportsListenerRef = null;
+      let staffListenerRef = null;
+      let infoConnectedRef = null;
+
+      const $ = (sel) => document.querySelector(sel);
+      const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function loadStaff() {
+        try {
+          const raw = localStorage.getItem(STORAGE_STAFF);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed.sort((a, b) => a.order - b.order);
+            }
+          }
+        } catch (e) { console.error(e); }
+        return JSON.parse(JSON.stringify(DEFAULT_STAFF));
+      }
+
+      function saveStaffLocal() {
+        staffList.sort((a, b) => a.order - b.order);
+        localStorage.setItem(STORAGE_STAFF, JSON.stringify(staffList));
+      }
+
+      function loadReports() {
+        try {
+          const raw = localStorage.getItem(STORAGE_REPORTS);
+          if (raw) return JSON.parse(raw) || {};
+        } catch (e) { console.error(e); }
+        return {};
+      }
+
+      function saveReportsLocal() {
+        localStorage.setItem(STORAGE_REPORTS, JSON.stringify(reportsData));
+      }
+
+      function loadQueue() {
+        try {
+          const raw = localStorage.getItem(STORAGE_QUEUE);
+          if (raw) return JSON.parse(raw) || [];
+        } catch (e) { console.error(e); }
+        return [];
+      }
+
+      function saveQueue() {
+        localStorage.setItem(STORAGE_QUEUE, JSON.stringify(syncQueue));
+      }
+
+      function isValidFirebaseUrl(url) {
+        return /^https:\/\/[a-zA-Z0-9-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(url.trim());
+      }
+
+      function loadCloudConfig() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const dbParam = params.get('db');
+          const roomParam = params.get('room');
+          if (dbParam && isValidFirebaseUrl(dbParam)) {
+            const cfg = {
+              databaseURL: dbParam.replace(/\/$/, ''),
+              room: (roomParam || 'tkm_drd').replace(/[^a-zA-Z0-9_-]/g, '') || 'tkm_drd'
+            };
+            localStorage.setItem(STORAGE_CLOUD, JSON.stringify(cfg));
+            return cfg;
+          }
+        } catch (e) { console.error(e); }
+
+        try {
+          const raw = localStorage.getItem(STORAGE_CLOUD);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.databaseURL) return parsed;
+          }
+        } catch (e) { console.error(e); }
+
+        return { ...DEFAULT_CLOUD_CONFIG };
+      }
+
+      function updateCloudStatusUI(state, label) {
+        const pill = $('#cloudStatusBtn');
+        const txt = $('#cloudStatusText');
+        const banner = $('#cloudAlertBanner');
+        pill.className = `cloud-pill ${state}`;
+        txt.textContent = label;
+        banner.style.display = cloudConfig.databaseURL ? 'none' : 'flex';
+      }
+
+      // =========================================================================
+      // Firebase Real-Time Sync Engine
+      // =========================================================================
+      function disconnectFirebase() {
+        if (reportsListenerRef) reportsListenerRef.off();
+        if (staffListenerRef) staffListenerRef.off();
+        if (infoConnectedRef) infoConnectedRef.off();
+        reportsListenerRef = null;
+        staffListenerRef = null;
+        infoConnectedRef = null;
+        fbConnected = false;
+        fbDb = null;
+      }
+
+      function initFirebaseSync() {
+        disconnectFirebase();
+
+        if (!cloudConfig.databaseURL) {
+          updateCloudStatusUI('offline', 'មិនទាន់ភ្ជាប់ Cloud (ចុចដើម្បីភ្ជាប់)');
+          return;
+        }
+
+        if (typeof firebase === 'undefined') {
+          updateCloudStatusUI('offline', 'គ្មានអ៊ីនធឺណិត (រក្សាទុកក្នុងម៉ាស៊ីន)');
+          return;
+        }
+
+        updateCloudStatusUI('syncing', 'កំពុងភ្ជាប់អនឡាញ...');
+
+        try {
+          const appName = 'tkm_drd_live_' + btoa(cloudConfig.databaseURL).slice(0, 12);
+          const existing = firebase.apps.find(a => a.name === appName);
+          fbApp = existing || firebase.initializeApp({ databaseURL: cloudConfig.databaseURL }, appName);
+          fbDb = fbApp.database();
+
+          const room = cloudConfig.room || 'tkm_drd';
+
+          infoConnectedRef = fbDb.ref('.info/connected');
+          infoConnectedRef.on('value', (snap) => {
+            fbConnected = Boolean(snap.val());
+            if (fbConnected) {
+              const qCount = syncQueue.length;
+              updateCloudStatusUI('online', qCount > 0 ? `កំពុង Sync (${qCount})...` : '🟢 អនឡាញ (Sync គ្រប់ទូរស័ព្ទ)');
+              flushSyncQueue();
+            } else {
+              const qCount = syncQueue.length;
+              updateCloudStatusUI('offline', qCount > 0 ? `🔴 គ្មានសេវា (រង់ចាំផ្ញើ ${qCount})` : '🔴 គ្មានសេវាអ៊ីនធឺណិត');
+            }
+          });
+
+          staffListenerRef = fbDb.ref(`${room}/staff`);
+          staffListenerRef.on('value', (snap) => {
+            const val = snap.val();
+            if (val && typeof val === 'object' && Object.keys(val).length > 0) {
+              staffList = Object.values(val).sort((a, b) => a.order - b.order);
+              saveStaffLocal();
+              if (activeView === 'staff') renderStaffDirectory();
+              refreshEntryStaffBadgesOnly();
+            } else {
+              pushStaffListToCloud();
+            }
+          });
+
+          reportsListenerRef = fbDb.ref(`${room}/reports`);
+          reportsListenerRef.on('value', (snap) => {
+            const cloudReports = snap.val() || {};
+            reportsData = mergeWithPendingQueue(cloudReports);
+            saveReportsLocal();
+
+            if (activeView === 'dashboard') {
+              renderDashboard();
+            } else {
+              refreshEntryStaffBadgesOnly();
+            }
+          });
+
+        } catch (err) {
+          console.error('Firebase init error:', err);
+          updateCloudStatusUI('offline', 'កំហុសការភ្ជាប់ Cloud');
+        }
+      }
+
+      function mergeWithPendingQueue(cloudReports) {
+        const merged = JSON.parse(JSON.stringify(cloudReports || {}));
+        syncQueue.forEach(item => {
+          if (item.type === 'report') {
+            if (!merged[item.dateKey]) merged[item.dateKey] = {};
+            merged[item.dateKey][item.staffId] = item.record;
+          }
+        });
+        return merged;
+      }
+
+      async function writeReportToCloud(dateKey, staffId, record) {
+        if (!fbDb) return false;
+        const room = cloudConfig.room || 'tkm_drd';
+        await fbDb.ref(`${room}/reports/${dateKey}/${staffId}`).set(record);
+        return true;
+      }
+
+      async function pushStaffListToCloud() {
+        if (!fbDb) return;
+        const room = cloudConfig.room || 'tkm_drd';
+        const staffMap = {};
+        staffList.forEach(s => { staffMap[s.id] = s; });
+        await fbDb.ref(`${room}/staff`).set(staffMap);
+      }
+
+      async function flushSyncQueue() {
+        if (!fbDb || !fbConnected || syncQueue.length === 0) return;
+        const pending = [...syncQueue];
+        const remaining = [];
+
+        for (const item of pending) {
+          try {
+            if (item.type === 'report') {
+              await writeReportToCloud(item.dateKey, item.staffId, item.record);
+            } else if (item.type === 'staff') {
+              await pushStaffListToCloud();
+            }
+          } catch (e) {
+            remaining.push(item);
+          }
+        }
+
+        syncQueue = remaining;
+        saveQueue();
+        if (fbConnected) {
+          updateCloudStatusUI('online', syncQueue.length > 0 ? `កំពុង Sync (${syncQueue.length})...` : '🟢 អនឡាញ (Sync គ្រប់ទូរស័ព្ទ)');
+        }
+      }
+
+      window.addEventListener('online', flushSyncQueue);
+
+      // =========================================================================
+      // Core Helpers & UI
+      // =========================================================================
+      function emptyMetrics() {
+        const obj = {};
+        ALL_KEYS.forEach(k => { obj[k] = 0; });
+        return obj;
+      }
+
+      function safeNum(val) {
+        const n = parseInt(val, 10);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      }
+
+      function showToast(msg) {
+        const t = $('#toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+      }
+
+      function switchView(viewName) {
+        activeView = viewName;
+        $$('.view-section').forEach(el => el.classList.toggle('active', el.id === `view-${viewName}`));
+        $$('.desktop-tab-btn').forEach(el => el.classList.toggle('active', el.dataset.view === viewName));
+        $$('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === viewName));
+        $('#entryActionBar').style.display = viewName === 'entry' ? 'block' : 'none';
+
+        if (viewName === 'dashboard') renderDashboard();
+        if (viewName === 'staff') renderStaffDirectory();
+        if (viewName === 'entry') populateEntryStaffSelect();
+      }
+
+      $$('.desktop-tab-btn, .nav-item').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      function buildEntryCards() {
+        const container = $('#entryCategoriesContainer');
+        container.innerHTML = CATEGORIES.map(cat => `
+          <div class="cat-card ${cat.cssClass}">
+            <div class="cat-head">
+              <span>${cat.title}</span>
+              <span class="cat-subtotal" id="sub_${cat.id}">សរុប: 0</span>
+            </div>
+            <div class="cat-body">
+              ${cat.fields.map(f => `
+                <div class="metric-box">
+                  <label class="metric-label" for="inp_${f.key}">${f.label}</label>
+                  <div class="stepper">
+                    <button type="button" class="step-btn" data-step="-1" data-key="${f.key}" aria-label="ដក 1">−</button>
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      id="inp_${f.key}"
+                      data-key="${f.key}"
+                      class="metric-input"
+                      value="0"
+                    />
+                    <button type="button" class="step-btn" data-step="1" data-key="${f.key}" aria-label="បូក 1">+</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        container.addEventListener('click', (e) => {
+          const btn = e.target.closest('.step-btn');
+          if (!btn) return;
+          const inp = $(`#inp_${btn.dataset.key}`);
+          inp.value = Math.max(0, safeNum(inp.value) + parseInt(btn.dataset.step, 10));
+          recalcEntryTotals();
+        });
+
+        container.addEventListener('input', (e) => {
+          if (e.target.classList.contains('metric-input')) recalcEntryTotals();
+        });
+
+        container.addEventListener('focusin', (e) => {
+          if (e.target.classList.contains('metric-input')) e.target.select();
+        });
+
+        container.addEventListener('focusout', (e) => {
+          if (e.target.classList.contains('metric-input') && e.target.value.trim() === '') {
+            e.target.value = '0';
+            recalcEntryTotals();
+          }
+        });
+      }
+
+      function refreshEntryStaffBadgesOnly() {
+        const select = $('#entryStaffSelect');
+        const dateKey = $('#entryDate').value || todayISO();
+        const dayMap = reportsData[dateKey] || {};
+        const currentId = select.value;
+
+        select.innerHTML = staffList.map(s => {
+          const done = Boolean(dayMap[s.id]);
+          return `<option value="${s.id}">${s.order}. ${s.name} (${s.role}) ${done ? '✓' : ''}</option>`;
+        }).join('');
+
+        if (currentId && staffList.some(s => s.id === currentId)) {
+          select.value = currentId;
+        } else if (staffList.length > 0) {
+          select.value = staffList[0].id;
+        }
+
+        const staff = staffList.find(s => s.id === select.value);
+        if (staff) {
+          $('#bannerStaffName').textContent = `${staff.order}. ${staff.name}`;
+          $('#bannerStaffRole').textContent = staff.role;
+        }
+
+        const pill = $('#bannerStaffStatus');
+        if (dayMap[select.value]) {
+          pill.textContent = 'បានបញ្ចូលរួច ✓';
+          pill.className = 'status-pill status-done';
+        } else {
+          pill.textContent = 'មិនទាន់បញ្ចូល';
+          pill.className = 'status-pill status-pending';
+        }
+      }
+
+      function populateEntryStaffSelect(keepId) {
+        const select = $('#entryStaffSelect');
+        if (keepId) select.value = keepId;
+        refreshEntryStaffBadgesOnly();
+        if (keepId && staffList.some(s => s.id === keepId)) select.value = keepId;
+        loadEntryForm();
+      }
+
+      function loadEntryForm() {
+        const dateKey = $('#entryDate').value || todayISO();
+        const staffId = $('#entryStaffSelect').value;
+        const dayMap = reportsData[dateKey] || {};
+        const saved = dayMap[staffId];
+
+        refreshEntryStaffBadgesOnly();
+
+        ALL_KEYS.forEach(k => {
+          const inp = $(`#inp_${k}`);
+          if (inp) inp.value = saved ? safeNum(saved[k]) : 0;
+        });
+        recalcEntryTotals();
+      }
+
+      function recalcEntryTotals() {
+        let grand = 0;
+        CATEGORIES.forEach(cat => {
+          let sub = 0;
+          cat.fields.forEach(f => { sub += safeNum($(`#inp_${f.key}`).value); });
+          grand += sub;
+          $(`#sub_${cat.id}`).textContent = `សរុប: ${sub.toLocaleString()}`;
+        });
+        $('#entryLiveTotal').textContent = grand.toLocaleString();
+      }
+
+      async function saveCurrentEntry() {
+        const dateKey = $('#entryDate').value || todayISO();
+        const staffId = $('#entryStaffSelect').value;
+        if (!staffId) return;
+
+        if (!reportsData[dateKey]) reportsData[dateKey] = {};
+        const record = emptyMetrics();
+        ALL_KEYS.forEach(k => {
+          record[k] = safeNum($(`#inp_${k}`).value);
+        });
+        record.updatedAt = new Date().toISOString();
+
+        reportsData[dateKey][staffId] = record;
+        saveReportsLocal();
+        refreshEntryStaffBadgesOnly();
+
+        if (cloudConfig.databaseURL && fbDb && fbConnected) {
+          try {
+            await writeReportToCloud(dateKey, staffId, record);
+            showToast('🟢 រក្សាទុក & Update គ្រប់ទូរស័ព្ទជោគជ័យ!');
+            return;
+          } catch (err) {
+            console.error(err);
+          }
+        }
+
+        if (cloudConfig.databaseURL) {
+          syncQueue = syncQueue.filter(q => !(q.type === 'report' && q.dateKey === dateKey && q.staffId === staffId));
+          syncQueue.push({ type: 'report', dateKey, staffId, record });
+          saveQueue();
+          updateCloudStatusUI('offline', `🔴 គ្មានសេវា (រង់ចាំផ្ញើ ${syncQueue.length})`);
+          showToast('🟡 រក្សាទុកក្នុងទូរស័ព្ទ (នឹង Sync ពេលមានសេវា)');
+        } else {
+          showToast('💾 រក្សាទុកក្នុងទូរស័ព្ទជោគជ័យ!');
+        }
+      }
+
+      $('#btnSaveEntry').addEventListener('click', saveCurrentEntry);
+
+      $('#btnSaveNext').addEventListener('click', async () => {
+        await saveCurrentEntry();
+        const currentId = $('#entryStaffSelect').value;
+        const idx = staffList.findIndex(s => s.id === currentId);
+        if (idx >= 0 && idx + 1 < staffList.length) {
+          $('#entryStaffSelect').value = staffList[idx + 1].id;
+          loadEntryForm();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          showToast('បានបញ្ចូលដល់មន្ត្រីចុងក្រោយហើយ!');
+        }
+      });
+
+      $('#btnClearForm').addEventListener('click', () => {
+        ALL_KEYS.forEach(k => { $(`#inp_${k}`).value = 0; });
+        recalcEntryTotals();
+      });
+
+      $('#entryDate').addEventListener('change', () => populateEntryStaffSelect($('#entryStaffSelect').value));
+      $('#entryStaffSelect').addEventListener('change', loadEntryForm);
+
+      // =========================================================================
+      // Dashboard
+      // =========================================================================
+      function getAggregatedRows(mode, startDate, endDate) {
+        const dates = Object.keys(reportsData).filter(d => {
+          if (mode === 'single') return d === startDate;
+          return d >= startDate && d <= endDate;
+        });
+
+        return staffList.map(staff => {
+          const totals = emptyMetrics();
+          let entryCount = 0;
+
+          dates.forEach(d => {
+            const rec = reportsData[d] && reportsData[d][staff.id];
+            if (rec) {
+              entryCount++;
+              ALL_KEYS.forEach(k => { totals[k] += safeNum(rec[k]); });
+            }
+          });
+
+          const rowTotal = ALL_KEYS.reduce((acc, k) => acc + totals[k], 0);
+          return { staff, metrics: totals, hasData: entryCount > 0, entryCount, rowTotal };
+        });
+      }
+
+      function computeGrandTotals(rows) {
+        const grand = emptyMetrics();
+        let completedStaff = 0;
+        let grandTotal = 0;
+
+        rows.forEach(r => {
+          if (r.hasData) completedStaff++;
+          ALL_KEYS.forEach(k => { grand[k] += r.metrics[k]; });
+          grandTotal += r.rowTotal;
+        });
+
+        return { grand, completedStaff, grandTotal };
+      }
+
+      function renderDashboard() {
+        const mode = $('#dashMode').value;
+        const startDate = $('#dashDateStart').value || todayISO();
+        const endDate = mode === 'range' ? ($('#dashDateEnd').value || startDate) : startDate;
+        const search = $('#dashSearch').value.trim().toLowerCase();
+        const statusFilter = $('#dashFilterStatus').value;
+
+        const allRows = getAggregatedRows(mode, startDate, endDate);
+        const { grand, completedStaff, grandTotal } = computeGrandTotals(allRows);
+
+        const totalStaff = staffList.length;
+        const pct = totalStaff > 0 ? Math.round((completedStaff / totalStaff) * 100) : 0;
+        $('#kpiCompletion').textContent = `${completedStaff} / ${totalStaff} (${pct}%)`;
+        $('#kpiProgressBar').style.width = `${pct}%`;
+        $('#kpiGrandTotal').textContent = grandTotal.toLocaleString();
+
+        const totalLikes = grand.min_like + grand.party_like + grand.dept_like + grand.pm_like + grand.techo_like;
+        const totalCmtShare =
+          (grand.min_comment + grand.party_comment + grand.dept_comment + grand.pm_comment + grand.techo_comment) +
+          (grand.min_share + grand.party_share + grand.dept_share + grand.pm_share + grand.techo_share);
+
+        $('#kpiTotalLike').textContent = totalLikes.toLocaleString();
+        $('#kpiTotalCmtShare').textContent = totalCmtShare.toLocaleString();
+        $('#kpiSubPost').textContent = `Post មន្ទីរ៖ ${grand.dept_post.toLocaleString()}`;
+
+        $('#dashCategoryCards').innerHTML = CATEGORIES.map(cat => `
+          <div class="cat-sum-box" style="border-top-color: ${cat.colorHex};">
+            <h4>${cat.title}</h4>
+            <div class="cat-sum-metrics">
+              ${cat.fields.map(f => `<span class="chip-stat">${f.label}: ${grand[f.key].toLocaleString()}</span>`).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        const filteredRows = allRows.filter(r => {
+          const matchText = !search ||
+            r.staff.name.toLowerCase().includes(search) ||
+            r.staff.role.toLowerCase().includes(search) ||
+            String(r.staff.order).includes(search);
+          const matchStatus =
+            statusFilter === 'all' ||
+            (statusFilter === 'done' && r.hasData) ||
+            (statusFilter === 'pending' && !r.hasData);
+          return matchText && matchStatus;
+        });
+
+        const tbody = $('#summaryTableBody');
+        const totalRowHtml = `
+          <tr class="row-total">
+            <td class="col-sticky-1">-</td>
+            <td class="col-sticky-2">សរុប</td>
+            <td>${completedStaff}/${totalStaff} នាក់</td>
+            <td>សរុប</td>
+            ${ALL_KEYS.map(k => `<td>${grand[k].toLocaleString()}</td>`).join('')}
+            <td>${grandTotal.toLocaleString()}</td>
+          </tr>
+        `;
+
+        const staffRowsHtml = filteredRows.map(r => `
+          <tr>
+            <td class="col-sticky-1">${r.staff.order}</td>
+            <td class="col-sticky-2">
+              <button type="button" class="td-name-btn" data-edit-staff="${r.staff.id}">${escapeHtml(r.staff.name)}</button>
+            </td>
+            <td>${escapeHtml(r.staff.role)}</td>
+            <td>
+              <span class="status-pill ${r.hasData ? 'status-done' : 'status-pending'}">
+                ${r.hasData ? 'រួចរាល់' : 'មិនទាន់'}
+              </span>
+            </td>
+            ${ALL_KEYS.map(k => `<td>${r.metrics[k].toLocaleString()}</td>`).join('')}
+            <td><strong>${r.rowTotal.toLocaleString()}</strong></td>
+          </tr>
+        `).join('');
+
+        tbody.innerHTML = totalRowHtml + staffRowsHtml;
+      }
+
+      $('#summaryTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('.td-name-btn');
+        if (!btn) return;
+        const staffId = btn.dataset.editStaff;
+        const dashDate = $('#dashDateStart').value || todayISO();
+        $('#entryDate').value = dashDate;
+        switchView('entry');
+        populateEntryStaffSelect(staffId);
+      });
+
+      $('#dashMode').addEventListener('change', () => {
+        $('#dashDateEnd').style.display = $('#dashMode').value === 'range' ? 'block' : 'none';
+        renderDashboard();
+      });
+      $('#dashDateStart').addEventListener('change', renderDashboard);
+      $('#dashDateEnd').addEventListener('change', renderDashboard);
+      $('#dashSearch').addEventListener('input', renderDashboard);
+      $('#dashFilterStatus').addEventListener('change', renderDashboard);
+
+      // =========================================================================
+      // Staff Directory CRUD (Synced to Cloud)
+      // =========================================================================
+      function renderStaffDirectory() {
+        $('#staffCountBadge').textContent = staffList.length;
+        $('#staffDirectoryList').innerHTML = staffList.map(s => `
+          <div class="staff-item">
+            <div class="staff-item-left">
+              <div class="staff-num">${s.order}</div>
+              <div class="staff-info">
+                <strong>${escapeHtml(s.name)}</strong>
+                <span>${escapeHtml(s.role)}</span>
+              </div>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-outline btn-sm" data-action="edit" data-id="${s.id}">កែ</button>
+              <button type="button" class="btn btn-outline btn-sm" data-action="delete" data-id="${s.id}" style="color: var(--danger);">លុប</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function syncStaffChanges() {
+        saveStaffLocal();
+        if (cloudConfig.databaseURL && fbDb && fbConnected) {
+          pushStaffListToCloud().catch(() => {
+            syncQueue.push({ type: 'staff' });
+            saveQueue();
+          });
+        } else if (cloudConfig.databaseURL) {
+          syncQueue.push({ type: 'staff' });
+          saveQueue();
+        }
+      }
+
+      function openStaffModal(staff) {
+        $('#staffModalTitle').textContent = staff ? 'កែសម្រួលព័ត៌មានមន្ត្រី' : 'បន្ថែមមន្ត្រីថ្មី';
+        $('#modalStaffId').value = staff ? staff.id : '';
+        $('#modalStaffOrder').value = staff ? staff.order : (staffList.length ? Math.max(...staffList.map(s => s.order)) + 1 : 1);
+        $('#modalStaffName').value = staff ? staff.name : '';
+        $('#modalStaffRole').value = staff ? staff.role : 'មន្ត្រី';
+        $('#staffModal').classList.add('open');
+      }
+
+      $('#btnAddStaff').addEventListener('click', () => openStaffModal(null));
+      $('#btnCancelStaffModal').addEventListener('click', () => $('#staffModal').classList.remove('open'));
+
+      $('#btnSaveStaffModal').addEventListener('click', () => {
+        const id = $('#modalStaffId').value;
+        const order = Math.max(1, parseInt($('#modalStaffOrder').value, 10) || 1);
+        const name = $('#modalStaffName').value.trim();
+        const role = $('#modalStaffRole').value.trim() || 'មន្ត្រី';
+
+        if (!name) {
+          alert('សូមបញ្ចូលឈ្មោះមន្ត្រី!');
+          return;
+        }
+
+        if (id) {
+          const target = staffList.find(s => s.id === id);
+          if (target) { target.order = order; target.name = name; target.role = role; }
+        } else {
+          staffList.push({ id: 's_' + Date.now(), order, name, role });
+        }
+
+        syncStaffChanges();
+        $('#staffModal').classList.remove('open');
+        renderStaffDirectory();
+        populateEntryStaffSelect();
+        showToast('បានរក្សាទុកព័ត៌មានមន្ត្រី!');
+      });
+
+      $('#staffDirectoryList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if (btn.dataset.action === 'edit') {
+          const staff = staffList.find(s => s.id === id);
+          if (staff) openStaffModal(staff);
+        } else if (btn.dataset.action === 'delete') {
+          if (confirm('តើអ្នកពិតជាចង់លុបមន្ត្រីនេះពីបញ្ជីមែនទេ?')) {
+            staffList = staffList.filter(s => s.id !== id);
+            syncStaffChanges();
+            renderStaffDirectory();
+            populateEntryStaffSelect();
+            showToast('បានលុបមន្ត្រី!');
+          }
+        }
+      });
+
+      $('#btnResetStaff').addEventListener('click', () => {
+        if (confirm('កំណត់បញ្ជីមន្ត្រីទាំង ២០ រូបត្រឡប់ទៅបញ្ជីដើមវិញ?')) {
+          staffList = JSON.parse(JSON.stringify(DEFAULT_STAFF));
+          syncStaffChanges();
+          renderStaffDirectory();
+          populateEntryStaffSelect();
+          showToast('បានកំណត់បញ្ជីដើមវិញ!');
+        }
+      });
+
+      // =========================================================================
+      // Cloud Setup Modal & Telegram Auto-Connect Link
+      // =========================================================================
+      function openCloudModal() {
+        $('#cloudDbUrlInput').value = cloudConfig.databaseURL || '';
+        $('#cloudRoomInput').value = cloudConfig.room || 'tkm_drd';
+        $('#cloudModal').classList.add('open');
+      }
+
+      $('#cloudStatusBtn').addEventListener('click', openCloudModal);
+      $('#btnOpenCloudFromBanner').addEventListener('click', openCloudModal);
+      $('#btnOpenCloudModal').addEventListener('click', openCloudModal);
+      $('#btnCancelCloudModal').addEventListener('click', () => $('#cloudModal').classList.remove('open'));
+
+      $('#btnSaveCloudModal').addEventListener('click', () => {
+        const url = $('#cloudDbUrlInput').value.trim().replace(/\/$/, '');
+        const room = $('#cloudRoomInput').value.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'tkm_drd';
+
+        if (!isValidFirebaseUrl(url)) {
+          alert('សូមបញ្ចូល Firebase Database URL ឱ្យបានត្រឹមត្រូវ');
+          return;
+        }
+
+        cloudConfig = { databaseURL: url, room };
+        localStorage.setItem(STORAGE_CLOUD, JSON.stringify(cloudConfig));
+        $('#cloudModal').classList.remove('open');
+        initFirebaseSync();
+        showToast('កំពុងភ្ជាប់ទៅ Cloud...');
+      });
+
+      $('#btnDisconnectCloud').addEventListener('click', () => {
+        cloudConfig = { databaseURL: '', room: 'tkm_drd' };
+        localStorage.removeItem(STORAGE_CLOUD);
+        disconnectFirebase();
+        updateCloudStatusUI('offline', 'មិនទាន់ភ្ជាប់ Cloud (ចុចដើម្បីភ្ជាប់)');
+        $('#cloudModal').classList.remove('open');
+        showToast('បានផ្តាច់ការភ្ជាប់ Cloud');
+      });
+
+      $('#btnCopyShareLink').addEventListener('click', async () => {
+        if (!cloudConfig.databaseURL) {
+          alert('សូមកំណត់ Firebase Database URL ជាមុនសិន!');
+          openCloudModal();
+          return;
+        }
+        const base = window.location.origin + window.location.pathname;
+        const shareUrl = `${base}?db=${encodeURIComponent(cloudConfig.databaseURL)}&room=${encodeURIComponent(cloudConfig.room || 'tkm_drd')}`;
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showToast('📋 បានចម្លងតំណភ្ជាប់! សូមផ្ញើចូលក្រុម Telegram');
+        } catch (e) {
+          prompt('សូមចម្លងតំណភ្ជាប់នេះផ្ញើជូនមន្ត្រី៖', shareUrl);
+        }
+      });
+
+      $('#btnPushLocalToCloud').addEventListener('click', async () => {
+        if (!fbDb || !fbConnected) {
+          alert('សូមភ្ជាប់ Cloud និងអ៊ីនធឺណិតជាមុនសិន!');
+          return;
+        }
+        try {
+          await pushStaffListToCloud();
+          const dates = Object.keys(reportsData);
+          for (const d of dates) {
+            const staffIds = Object.keys(reportsData[d] || {});
+            for (const sid of staffIds) {
+              await writeReportToCloud(d, sid, reportsData[d][sid]);
+            }
+          }
+          showToast('⬆️ បានបញ្ជូនទិន្នន័យទាំងអស់ឡើង Cloud ជោគជ័យ!');
+        } catch (err) {
+          alert('មានបញ្ហាក្នុងការបញ្ជូនទិន្នន័យឡើង Cloud។');
+        }
+      });
+
+      // =========================================================================
+      // Excel Export (Web + Native Android APK) / Import & JSON Backup
+      // =========================================================================
+      function exportToExcel() {
+        if (typeof XLSX === 'undefined') {
+          alert('មិនអាចផ្ទុកបណ្ណាល័យ SheetJS (xlsx) បានទេ។');
+          return;
+        }
+
+        const useDashDates = activeView === 'dashboard';
+        const mode = useDashDates ? $('#dashMode').value : 'single';
+        const startDate = useDashDates ? ($('#dashDateStart').value || todayISO()) : ($('#entryDate').value || todayISO());
+        const endDate = (useDashDates && mode === 'range') ? ($('#dashDateEnd').value || startDate) : startDate;
+
+        const rows = getAggregatedRows(mode, startDate, endDate);
+        const { grand } = computeGrandTotals(rows);
+
+        const aoa = [
+          [
+            'ល.រ', 'មន្ទីរអភិវឌ្ឍន៍ជនបទខេត្តត្បូងឃ្មុំ', 'តួនាទី',
+            'ក្រសួងអភិ.ជនបទ', '', '',
+            'គណបក្សក្រសួង', '', '',
+            'មន្ទីរអភិវឌ្ឍន៍ជនបទ', '', '', '',
+            'សម្តេចធិបតី', '', '',
+            'សម្តេចតេជោ', '', ''
+          ],
+          [
+            '', '', '',
+            'Like', 'Comment', 'Share',
+            'Like', 'Comment', 'Share',
+            'Post', 'Like', 'Comment', 'Share',
+            'Like', 'Comment', 'Share',
+            'Like', 'Comment', 'Share'
+          ]
+        ];
+
+        const firstStaffExcelRow = 4;
+        const lastStaffExcelRow = firstStaffExcelRow + rows.length - 1;
+
+        const summaryRow = ['សរុប', '', ''];
+        ALL_KEYS.forEach((k, idx) => {
+          const colLetter = XLSX.utils.encode_col(3 + idx);
+          summaryRow.push(
+            rows.length > 0
+              ? { t: 'n', f: `SUM(${colLetter}${firstStaffExcelRow}:${colLetter}${lastStaffExcelRow})`, v: grand[k] }
+              : 0
+          );
+        });
+        aoa.push(summaryRow);
+
+        rows.forEach((r) => {
+          const rowArr = [r.staff.order, r.staff.name, r.staff.role];
+          ALL_KEYS.forEach(k => rowArr.push(r.metrics[k]));
+          aoa.push(rowArr);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 1, c: 0 } },
+          { s: { r: 0, c: 1 }, e: { r: 1, c: 1 } },
+          { s: { r: 0, c: 2 }, e: { r: 1, c: 2 } },
+          { s: { r: 0, c: 3 }, e: { r: 0, c: 5 } },
+          { s: { r: 0, c: 6 }, e: { r: 0, c: 8 } },
+          { s: { r: 0, c: 9 }, e: { r: 0, c: 12 } },
+          { s: { r: 0, c: 13 }, e: { r: 0, c: 15 } },
+          { s: { r: 0, c: 16 }, e: { r: 0, c: 18 } },
+          { s: { r: 2, c: 0 }, e: { r: 2, c: 2 } }
+        ];
+        ws['!cols'] = [{ wch: 6 }, { wch: 30 }, { wch: 24 }, ...Array(16).fill({ wch: 10 })];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+        const filename = mode === 'range' && startDate !== endDate
+          ? `data_collection_${startDate}_to_${endDate}.xlsx`
+          : `data_collection_${startDate}.xlsx`;
+
+        // Native Capacitor Android APK Export (via Filesystem + Share)
+        if (window.Capacitor && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins.Filesystem) {
+          const wbBase64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+          window.Capacitor.Plugins.Filesystem.writeFile({
+            path: filename,
+            data: wbBase64,
+            directory: 'CACHE'
+          }).then((res) => {
+            if (window.Capacitor.Plugins.Share) {
+              return window.Capacitor.Plugins.Share.share({
+                title: filename,
+                url: res.uri
+              });
+            }
+          }).then(() => {
+            showToast('បានបង្កើតឯកសារ Excel ជោគជ័យ!');
+          }).catch((err) => {
+            console.error(err);
+            alert('មិនអាចរក្សាទុក Excel បានទេ៖ ' + (err && err.message ? err.message : err));
+          });
+          return;
+        }
+
+        // Standard Web / PWA Download
+        XLSX.writeFile(wb, filename);
+        showToast('ទាញយកឯកសារ Excel ជោគជ័យ!');
+      }
+
+      $('#btnExportTop').addEventListener('click', exportToExcel);
+      $('#btnExportDash').addEventListener('click', exportToExcel);
+
+      $('#importExcelFile').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async (evt) => {
+          try {
+            const wb = XLSX.read(evt.target.result, { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+            const importedStaff = [];
+            const dateKey = $('#entryDate').value || todayISO();
+            if (!reportsData[dateKey]) reportsData[dateKey] = {};
+            let importedMetricsCount = 0;
+
+            for (const row of rows) {
+              const num = parseInt(row[0], 10);
+              const name = String(row[1] || '').trim();
+              const role = String(row[2] || '').trim();
+              if (Number.isFinite(num) && num >= 1 && num <= 200 && name) {
+                const staffId = `s${num}`;
+                importedStaff.push({ id: staffId, order: num, name, role: role || 'មន្ត្រី' });
+
+                const metricValues = ALL_KEYS.map((k, idx) => safeNum(row[3 + idx]));
+                if (metricValues.some(v => v > 0)) {
+                  const rec = emptyMetrics();
+                  ALL_KEYS.forEach((k, idx) => { rec[k] = metricValues[idx]; });
+                  rec.updatedAt = new Date().toISOString();
+                  reportsData[dateKey][staffId] = rec;
+                  importedMetricsCount++;
+                  if (fbDb && fbConnected) {
+                    await writeReportToCloud(dateKey, staffId, rec);
+                  }
+                }
+              }
+            }
+
+            if (importedStaff.length === 0) {
+              alert('រកមិនឃើញបញ្ជីមន្ត្រីក្នុងឯកសារទេ។');
+              return;
+            }
+
+            staffList = importedStaff.sort((a, b) => a.order - b.order);
+            syncStaffChanges();
+            if (importedMetricsCount > 0) saveReportsLocal();
+            renderStaffDirectory();
+            populateEntryStaffSelect();
+            showToast(`នាំចូលមន្ត្រី ${staffList.length} រូបជោគជ័យ!`);
+          } catch (err) {
+            alert('មានបញ្ហាក្នុងការអានឯកសារ Excel។');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+        e.target.value = '';
+      });
+
+      $('#btnBackupJson').addEventListener('click', () => {
+        const payload = { exportedAt: new Date().toISOString(), staffList, reportsData };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `TbongKhmum_DRD_Backup_${todayISO()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('បានទាញយកឯកសារបម្រុងទុក JSON!');
+      });
+
+      $('#restoreJsonFile').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            if (Array.isArray(parsed.staffList)) {
+              staffList = parsed.staffList;
+              syncStaffChanges();
+            }
+            if (parsed.reportsData && typeof parsed.reportsData === 'object') {
+              reportsData = parsed.reportsData;
+              saveReportsLocal();
+            }
+            renderStaffDirectory();
+            populateEntryStaffSelect();
+            showToast('បានស្តារទិន្នន័យជោគជ័យ!');
+          } catch (err) {
+            alert('ឯកសារ JSON មិនត្រឹមត្រូវទេ!');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      // Initialize App
+      const today = todayISO();
+      $('#entryDate').value = today;
+      $('#dashDateStart').value = today;
+      $('#dashDateEnd').value = today;
+
+      buildEntryCards();
+      populateEntryStaffSelect();
+      renderStaffDirectory();
+      initFirebaseSync();
+    })();
+  </script>
+</body>
+</html>
